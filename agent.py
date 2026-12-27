@@ -1,4 +1,5 @@
 import streamlit as st
+import json
 from groq import Groq
 from tools import buscar_oportunidades_remotas, generar_contenido_vibes
 
@@ -43,12 +44,26 @@ def ask_agent(prompt: str) -> str:
                 tools=TOOLS,
             )
             msg = resp.choices[0].message
+            # Si no hay tool_calls, devolvemos la respuesta final
             if not msg.tool_calls:
                 return msg.content or "Sin respuesta."
-            messages.append(msg.model_dump())
+            # Construimos el mensaje assistant MANUALMENTE (sin campo 'annotations')
+            assistant_msg = {
+                "role": "assistant",
+                "content": msg.content or "",
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                    }
+                    for tc in msg.tool_calls
+                ],
+            }
+            messages.append(assistant_msg)
+            # Ejecutamos cada tool call y añadimos la respuesta
             for tc in msg.tool_calls:
                 fn = FUNCS.get(tc.function.name)
-                import json
                 args = json.loads(tc.function.arguments or "{}")
                 res = fn(**args) if fn else "Herramienta desconocida"
                 messages.append({
