@@ -23,7 +23,7 @@ FUNCS = {
 TOOLS = [
     {"type": "function", "function": {
         "name": "buscar_oportunidades",
-        "description": "Busca oportunidades freelance/remotas de seguridad alimentaria o farmacovigilancia.",
+        "description": "Busca oportunidades freelance/remotas de seguridad alimentaria, farmacia o farmacovigilancia.",
         "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
     }},
     {"type": "function", "function": {
