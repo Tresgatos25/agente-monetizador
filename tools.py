@@ -1,7 +1,7 @@
 from ddgs import DDGS
 
 def buscar_oportunidades_remotas(query: str) -> str:
-    """Busca oportunidades freelance/remotas reales."""
+    """Busca oportunidades freelance/remotas de seguridad alimentaria o farmacovigilancia."""
     try:
         with DDGS() as ddgs:
             results = list(ddgs.text(f"{query} freelance remoto", max_results=8))
@@ -17,12 +17,12 @@ def buscar_oportunidades_remotas(query: str) -> str:
     return "\n".join(out)
 
 def generar_contenido_vibes(tema: str) -> str:
-    """Devuelve una plantilla de guion con 'vibes' para redes."""
+    """Devuelve una plantilla de guion con 'vibes' para redes (seguridad alimentaria / farmacovigilancia)."""
     return (
         f"🎬 GUION PARA REEL/TIKTOK — {tema}\n\n"
-        f"[HOOK 3s] «¿Sabías que lo que comes puede estar poniendo en riesgo tu salud sin que lo sepas?»\n\n"
+        f"[HOOK 3s] «¿Sabías que lo que comes o el medicamento que tomas puede estar poniendo en riesgo tu salud sin que lo sepas?»\n\n"
         f"[CUERPO 30s] Explica {tema} con lenguaje cotidiano + 1 caso real.\n\n"
-        f"[CTA 5s] «Soy experto en seguridad alimentaria. Escríbeme para asesoría por hora.»\n\n"
+        f"[CTA 5s] «Soy experto en seguridad alimentaria y farmacovigilancia. Escríbeme para asesoría por hora.»\n\n"
         f"#Farmacovigilancia #SeguridadAlimentaria #SaludPublica #ElSalvador"
     )
 
@@ -52,4 +52,34 @@ def buscar_regente_el_salvador(query: str = "regente farmacia") -> str:
     if not out:
         return ("No salieron ofertas de regente en este momento. "
                 "Prueba con 'técnico farmacia' o revisa Computrabajo.com.sv manualmente.")
+    return "\n".join(out)
+
+def buscar_farmacia_remoto(query: str = "farmacia remoto") -> str:
+    """Busca ofertas de trabajo remoto en farmacia / farmacéutico / telefarmacia."""
+    queries = [
+        f'{query} empleo remoto farmacéutico',
+        'remote pharmacist jobs',
+        'remote pharmacy technician work from home',
+        'telefarmacia trabajo remoto LATAM',
+        'farmacéutico remoto Indeed',
+        'remote pharmacy jobs FlexJobs OR Remote.co',
+    ]
+    vistos, out = set(), []
+    try:
+        for q in queries:
+            with DDGS() as ddgs:
+                results = list(ddgs.text(q, max_results=6))
+            for r in results:
+                url = r.get("href", "")
+                if not url or url in vistos:
+                    continue
+                vistos.add(url)
+                out.append(
+                    f"• {r.get('title','')}\n  {url}\n  {r.get('body','')[:180]}...\n"
+                )
+    except Exception as e:
+        return f"Error en búsqueda: {e}"
+    if not out:
+        return ("No salieron ofertas de farmacia remoto hoy. "
+                "Prueba con 'remote pharmacist' o revisa Indeed/FlexJobs manualmente.")
     return "\n".join(out)
