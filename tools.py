@@ -57,12 +57,13 @@ def buscar_regente_el_salvador(query: str = "regente farmacia") -> str:
 def buscar_farmacia_remoto(query: str = "farmacia remoto") -> str:
     """Busca ofertas de trabajo remoto en farmacia / farmacéutico / telefarmacia."""
     queries = [
-        f'{query} empleo remoto farmacéutico',
-        'remote pharmacist jobs',
-        'remote pharmacy technician work from home',
-        'telefarmacia trabajo remoto LATAM',
-        'farmacéutico remoto Indeed',
-        'remote pharmacy jobs FlexJobs OR Remote.co',
+        'trabajo remoto farmacia farmacéutico',
+        'empleo remoto farmacovigilancia',
+        'remote pharmacy jobs work from home',
+        'telefarmacia remoto empleo',
+        'farmacovigilancia remoto LATAM',
+        'pharmacovigilance remote jobs',
+        'seguridad alimentaria remoto consultoría',
     ]
     vistos, out = set(), []
     try:
