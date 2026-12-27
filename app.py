@@ -9,6 +9,8 @@ with st.sidebar:
     st.header("⚡ Acciones rápidas")
     if st.button("🔍 Buscar oportunidades hoy"):
         st.session_state["prompt"] = "Busca 5 oportunidades freelance remotas actuales en seguridad alimentaria o farmacovigilancia aplicables desde El Salvador."
+    if st.button("🏥 Buscar regente El Salvador"):
+        st.session_state["prompt"] = "Busca ofertas de regente farmacéutico y regente de farmacia en El Salvador ahora mismo, con enlaces de aplicación."
     if st.button("🎬 Generar contenido vibes"):
         st.session_state["prompt"] = "Genera un guion con vibes para un reel sobre farmacovigilancia en redes sociales."
     if st.button("💼 Empaquetar mis servicios"):
