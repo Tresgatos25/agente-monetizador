@@ -38,7 +38,7 @@ def ask_agent(prompt: str) -> str:
     try:
         for _ in range(5):
             resp = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model="llama-3.1-70b-versatile",
                 messages=messages,
                 tools=TOOLS,
             )
