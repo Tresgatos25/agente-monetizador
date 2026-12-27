@@ -25,3 +25,31 @@ def generar_contenido_vibes(tema: str) -> str:
         f"[CTA 5s] «Soy experto en seguridad alimentaria. Escríbeme para asesoría por hora.»\n\n"
         f"#Farmacovigilancia #SeguridadAlimentaria #SaludPublica #ElSalvador"
     )
+
+def buscar_regente_el_salvador(query: str = "regente farmacia") -> str:
+    """Busca ofertas de regente farmacéutico / regente de farmacia en El Salvador."""
+    queries = [
+        f'{query} empleo El Salvador site:computrabajo.com.sv',
+        f'{query} vacante El Salvador site:opciontrabajo.com.sv',
+        f'{query} farmacia trabajo El Salvador',
+        'regente farmacéutico San Salvador oferta',
+    ]
+    vistos, out = set(), []
+    try:
+        for q in queries:
+            with DDGS() as ddgs:
+                results = list(ddgs.text(q, region="sv-es", max_results=6))
+            for r in results:
+                url = r.get("href", "")
+                if not url or url in vistos:
+                    continue
+                vistos.add(url)
+                out.append(
+                    f"• {r.get('title','')}\n  {url}\n  {r.get('body','')[:180]}...\n"
+                )
+    except Exception as e:
+        return f"Error en búsqueda: {e}"
+    if not out:
+        return ("No salieron ofertas de regente en este momento. "
+                "Prueba con 'técnico farmacia' o revisa Computrabajo.com.sv manualmente.")
+    return "\n".join(out)
