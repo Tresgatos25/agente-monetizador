@@ -7,14 +7,18 @@ st.markdown("*Seguridad alimentaria + farmacovigilancia · El Salvador*")
 
 with st.sidebar:
     st.header("⚡ Acciones rápidas")
-    if st.button("🔍 Buscar oportunidades hoy"):
-        st.session_state["prompt"] = "Busca 5 oportunidades freelance remotas actuales en seguridad alimentaria o farmacovigilancia aplicables desde El Salvador."
-    if st.button("🏥 Buscar regente El Salvador"):
-        st.session_state["prompt"] = "Busca ofertas de regente farmacéutico y regente de farmacia en El Salvador ahora mismo, con enlaces de aplicación."
+    if st.button("📧 Redactar propuesta"):
+        st.session_state["tool"] = "propuesta"
+        st.session_state["hint"] = "Pega aquí el link o el TEXTO de la oferta de regente/farmacia que encontraste."
     if st.button("🎬 Generar contenido vibes"):
-        st.session_state["prompt"] = "Genera un guion con vibes para un reel sobre farmacovigilancia en redes sociales."
+        st.session_state["tool"] = "vibes"
+        st.session_state["hint"] = "Escribe el tema del reel (ej: 'reacciones adversas a AINEs')."
     if st.button("💼 Empaquetar mis servicios"):
-        st.session_state["prompt"] = "Ayúdame a empaquetar mis conocimientos en 3 servicios vendibles por hora, sin inversión inicial."
+        st.session_state["tool"] = "servicios"
+        st.session_state["hint"] = "Describe tu perfil (ej: 'farmacéutico, 5 años en control de calidad')."
+    if st.button("🔍 Buscar oportunidades"):
+        st.session_state["tool"] = "buscar"
+        st.session_state["hint"] = "¿Qué buscas? (ej: 'farmacovigilancia remoto')."
 
 if "messages" not in st.session_state:
     st.session_state["messages"] = []
@@ -23,14 +27,16 @@ for m in st.session_state["messages"]:
     with st.chat_message(m["role"]):
         st.markdown(m["content"])
 
-if prompt := st.chat_input("¿En qué te ayudo a monetizar hoy?") or st.session_state.get("prompt"):
+placeholder = st.session_state.get("hint", "¿En qué te ayudo a monetizar hoy?")
+if prompt := st.chat_input(placeholder):
+    tool = st.session_state.get("tool", "none")
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
     with st.chat_message("assistant"):
         with st.spinner("🧠 Pensando…"):
-            answer = ask_agent(prompt)
+            answer = ask_agent(prompt, tool)
         st.markdown(answer)
     st.session_state.messages.append({"role": "assistant", "content": answer})
-    if "prompt" in st.session_state:
-        del st.session_state["prompt"]
+    st.session_state.pop("hint", None)
+    st.session_state.pop("tool", None)
