@@ -1,32 +1,27 @@
-from langchain.tools import tool
-from duckduckgo_search import DDGS
+from ddgs import DDGS
 
-@tool
 def buscar_oportunidades_remotas(query: str) -> str:
-    """Busca oportunidades freelance/remotas de seguridad alimentaria o farmacovigilancia."""
-    keywords = f"{query} freelance remoto seguridad alimentaria farmacovigilancia"
-    with DDGS() as ddgs:
-        results = list(ddgs.text(keywords, max_results=8))
-    
-    salidas = []
+    """Busca oportunidades freelance/remotas reales."""
+    try:
+        with DDGS() as ddgs:
+            results = list(ddgs.text(f"{query} freelance remoto", max_results=8))
+    except Exception as e:
+        return f"Error en búsqueda: {e}"
+    if not results:
+        return "No se encontraron resultados."
+    out = []
     for r in results:
-        salidas.append(f"• {r['title']}\n  {r['href']}\n  {r['body'][:150]}...\n")
-    return "\n".join(salidas) if salidas else "No se encontraron resultados."
+        out.append(
+            f"• {r.get('title','')}\n  {r.get('href','')}\n  {r.get('body','')[:160]}...\n"
+        )
+    return "\n".join(out)
 
-@tool
 def generar_contenido_vibes(tema: str) -> str:
-    """Genera un guion corto con 'vibes' para redes sociales sobre un tema técnico."""
-    return f"""🎬 GUION PARA REEL/TIKTOK - {tema}
-
-[HOOK - 3 seg]
-"¿Sabías que lo que comes/pueden estar poniendo en riesgo tu salud sin que lo sepas?"
-
-[CUERPO - 30 seg]
-Explicación clara del tema técnico con lenguaje cotidiano.
-Ejemplo real o caso de estudio.
-
-[CTA - 5 seg]
-"Soy [Tu Nombre], experto en seguridad alimentaria. Escríbeme para asesoría por hora."
-
-#Farmacovigilancia #SeguridadAlimentaria #SaludPublica #ElSalvador
-"""
+    """Devuelve una plantilla de guion con 'vibes' para redes."""
+    return (
+        f"🎬 GUION PARA REEL/TIKTOK — {tema}\n\n"
+        f"[HOOK 3s] «¿Sabías que lo que comes puede estar poniendo en riesgo tu salud sin que lo sepas?»\n\n"
+        f"[CUERPO 30s] Explica {tema} con lenguaje cotidiano + 1 caso real.\n\n"
+        f"[CTA 5s] «Soy experto en seguridad alimentaria. Escríbeme para asesoría por hora.»\n\n"
+        f"#Farmacovigilancia #SeguridadAlimentaria #SaludPublica #ElSalvador"
+    )
