@@ -38,7 +38,7 @@ def ask_agent(prompt: str) -> str:
     try:
         for _ in range(5):
             resp = client.chat.completions.create(
-                model="llama-3.1-8b-instant",
+                model="openai/gpt-oss-120b",
                 messages=messages,
                 tools=TOOLS,
             )
