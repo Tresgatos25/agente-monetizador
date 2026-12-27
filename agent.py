@@ -9,7 +9,7 @@ from tools import (
 
 SYSTEM_PROMPT = (
     "Eres un asistente experto en monetización para un profesional de seguridad "
-    "alimentaria y farmacovigilancia en El Salvador. Prioriza opciones SIN inversión "
+    "alimentaria,farmacia y farmacovigilancia en El Salvador. Prioriza opciones SIN inversión "
     "inicial. Responde siempre en español, tono cercano pero profesional. "
     "Cuando uses buscar_regente_el_salvador, presenta las ofertas como lista clara con enlaces."
 )
