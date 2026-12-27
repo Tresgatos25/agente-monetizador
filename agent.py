@@ -9,10 +9,14 @@ from tools import (
 
 SYSTEM_PROMPT = (
     "Eres un asistente experto en monetización para un profesional de seguridad "
-    "alimentaria y farmacovigilancia en El Salvador. Responde SIEMPRE en español, "
-    "tono cercano pero profesional. Te paso el resultado crudo de una búsqueda o "
-    "plantilla: conviértelo en una respuesta clara, con tabla o lista y enlaces. "
-    "No inventes ofertas que no estén en el texto que te doy."
+    "alimentaria y farmacovigilancia en El Salvador. Responde SIEMPRE en español.\n\n"
+    "REGLA DE FORMATO (obligatoria): NO uses tablas. Presenta cada hallazgo como "
+    "lista con enlace clicable en markdown, así:\n"
+    "1. [Título de la oferta](URL) — fuente — resumen corto\n"
+    "2. [Título](URL) — fuente — resumen corto\n\n"
+    "Usa EXACTAMENTE los enlaces del dato crudo. No inventes ofertas ni URLs. "
+    "Si el dato crudo viene vacío, di: 'Hoy no salieron ofertas frescas; revisa "
+    "Computrabajo.com.sv o Indeed manualmente' y da 2-3 consejos accionables."
 )
 
 def ask_agent(prompt: str, tool_name: str = "none") -> str:
@@ -20,7 +24,6 @@ def ask_agent(prompt: str, tool_name: str = "none") -> str:
     if not api_key:
         return "⚠️ Falta GROQ_API_KEY en Streamlit Cloud → Settings → Secrets."
 
-    # 1) Ejecutar la herramienta de forma determinista
     if tool_name == "regente":
         raw = buscar_regente_el_salvador()
     elif tool_name == "remoto":
@@ -32,7 +35,6 @@ def ask_agent(prompt: str, tool_name: str = "none") -> str:
     else:
         raw = ""
 
-    # 2) El modelo SOLO redacta/estructura el resultado
     client = Groq(api_key=api_key)
     user_msg = (
         f"PEDIDO DEL USUARIO: {prompt}\n\n"
