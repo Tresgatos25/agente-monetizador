@@ -1,6 +1,5 @@
 import streamlit as st
-from google import genai
-from google.genai import types
+from groq import Groq
 from tools import buscar_oportunidades_remotas, generar_contenido_vibes
 
 SYSTEM_PROMPT = (
@@ -14,47 +13,49 @@ FUNCS = {
     "generar_contenido_vibes": generar_contenido_vibes,
 }
 
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "buscar_oportunidades",
+        "description": "Busca oportunidades freelance/remotas de seguridad alimentaria o farmacovigilancia.",
+        "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+    }},
+    {"type": "function", "function": {
+        "name": "generar_contenido_vibes",
+        "description": "Genera un guion con vibes para redes sociales sobre un tema.",
+        "parameters": {"type": "object", "properties": {"tema": {"type": "string"}}, "required": ["tema"]},
+    }},
+]
+
 def ask_agent(prompt: str) -> str:
-    api_key = st.secrets.get("GOOGLE_API_KEY")
+    api_key = st.secrets.get("GROQ_API_KEY")
     if not api_key:
-        return "⚠️ Falta GOOGLE_API_KEY en Streamlit Cloud → Settings → Secrets."
-    client = genai.Client(api_key=api_key)
-
-    tools = [types.Tool(function_declarations=[
-        types.FunctionDeclaration(
-            name="buscar_oportunidades",
-            description="Busca oportunidades freelance/remotas de seguridad alimentaria o farmacovigilancia.",
-            parameters=types.Schema(type=types.Type.OBJECT,
-                properties={"query": types.Schema(type=types.Type.STRING)},
-                required=["query"])),
-        types.FunctionDeclaration(
-            name="generar_contenido_vibes",
-            description="Genera un guion con vibes para redes sociales sobre un tema.",
-            parameters=types.Schema(type=types.Type.OBJECT,
-                properties={"tema": types.Schema(type=types.Type.STRING)},
-                required=["tema"])),
-    ])]
-
-    contents = [types.Content(role="user", parts=[types.Part.from_text(text=prompt)])]
-
+        return "⚠️ Falta GROQ_API_KEY en Streamlit Cloud → Settings → Secrets."
+    client = Groq(api_key=api_key)
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": prompt},
+    ]
     try:
         for _ in range(5):
-            resp = client.models.generate_content(
-                model="gemini-2.0-flash",
-                contents=contents,
-                config=types.GenerateContentConfig(
-                    tools=tools, system_instruction=SYSTEM_PROMPT))
-            parts = resp.candidates[0].content.parts
-            calls = [p.function_call for p in parts if getattr(p, "function_call", None)]
-            if not calls:
-                return resp.text or "Sin respuesta."
-            contents.append(types.Content(role="model", parts=parts))
-            fr = []
-            for fc in calls:
-                fn = FUNCS.get(fc.name)
-                res = fn(**fc.args) if fn else "Herramienta desconocida"
-                fr.append(types.Part.from_function_response(name=fc.name, response={"result": res}))
-            contents.append(types.Content(role="user", parts=fr))
+            resp = client.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=messages,
+                tools=TOOLS,
+            )
+            msg = resp.choices[0].message
+            if not msg.tool_calls:
+                return msg.content or "Sin respuesta."
+            messages.append(msg.model_dump())
+            for tc in msg.tool_calls:
+                fn = FUNCS.get(tc.function.name)
+                import json
+                args = json.loads(tc.function.arguments or "{}")
+                res = fn(**args) if fn else "Herramienta desconocida"
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": res,
+                })
         return "Límite de iteraciones alcanzado."
     except Exception as e:
         return f"Error del agente: {e}"
