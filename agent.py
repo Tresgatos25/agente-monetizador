@@ -1,17 +1,23 @@
 import streamlit as st
 import json
 from groq import Groq
-from tools import buscar_oportunidades_remotas, generar_contenido_vibes
+from tools import (
+    buscar_oportunidades_remotas,
+    generar_contenido_vibes,
+    buscar_regente_el_salvador,
+)
 
 SYSTEM_PROMPT = (
     "Eres un asistente experto en monetización para un profesional de seguridad "
     "alimentaria y farmacovigilancia en El Salvador. Prioriza opciones SIN inversión "
-    "inicial. Responde siempre en español, tono cercano pero profesional."
+    "inicial. Responde siempre en español, tono cercano pero profesional. "
+    "Cuando uses buscar_regente_el_salvador, presenta las ofertas como lista clara con enlaces."
 )
 
 FUNCS = {
     "buscar_oportunidades": buscar_oportunidades_remotas,
     "generar_contenido_vibes": generar_contenido_vibes,
+    "buscar_regente_el_salvador": buscar_regente_el_salvador,
 }
 
 TOOLS = [
@@ -24,6 +30,11 @@ TOOLS = [
         "name": "generar_contenido_vibes",
         "description": "Genera un guion con vibes para redes sociales sobre un tema.",
         "parameters": {"type": "object", "properties": {"tema": {"type": "string"}}, "required": ["tema"]},
+    }},
+    {"type": "function", "function": {
+        "name": "buscar_regente_el_salvador",
+        "description": "Busca ofertas de regente farmacéutico / regente de farmacia en El Salvador con enlaces de aplicación.",
+        "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": []},
     }},
 ]
 
@@ -44,10 +55,9 @@ def ask_agent(prompt: str) -> str:
                 tools=TOOLS,
             )
             msg = resp.choices[0].message
-            # Si no hay tool_calls, devolvemos la respuesta final
             if not msg.tool_calls:
                 return msg.content or "Sin respuesta."
-            # Construimos el mensaje assistant MANUALMENTE (sin campo 'annotations')
+            # Construir mensaje assistant MANUAL (sin 'annotations' → evita el 400)
             assistant_msg = {
                 "role": "assistant",
                 "content": msg.content or "",
@@ -61,7 +71,6 @@ def ask_agent(prompt: str) -> str:
                 ],
             }
             messages.append(assistant_msg)
-            # Ejecutamos cada tool call y añadimos la respuesta
             for tc in msg.tool_calls:
                 fn = FUNCS.get(tc.function.name)
                 args = json.loads(tc.function.arguments or "{}")
