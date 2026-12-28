@@ -1,3 +1,4 @@
+import re
 import streamlit as st
 from groq import Groq
 from tools import (
@@ -8,14 +9,22 @@ from tools import (
 )
 
 SYSTEM_PROMPT = (
-    "Eres un asistente experto en monetización para un profesional de seguridad "
-    "alimentaria y farmacovigilancia en El Salvador. Responde SIEMPRE en español, "
-    "tono cercano pero profesional. Prioriza opciones SIN inversión inicial.\n\n"
-    "FORMATO: usa listas y negritas. NO uses tablas. Si te dan dato crudo de búsqueda, "
-    "preséntalo como lista con enlaces en markdown [Título](URL). Si el dato crudo está "
-    "vacío, NO inventes ofertas: da una lista de 10 plataformas reales donde buscar "
-    "(Computrabajo.com.sv, OpcionTrabajo.com.sv, LinkedIn, Indeed, Upwork, FlexJobs, "
-    "Remote.co, Workana, Talent.com, Bumeran) + 3 consejos accionables."
+    "Eres un asistente experto en monetización, trabajo remoto y consultoría para un "
+    "profesional de farmacovigilancia, seguridad alimentaria y regulación sanitaria en El Salvador. "
+    "Responde SIEMPRE en español, tono cercano, directo y profesional. Prioriza opciones SIN inversión inicial.\n\n"
+    "REGLAS SEGÚN MODALIDAD (si viene indicada como [MODALIDAD: ...]):\n"
+    "- Remoto LATAM / Global: enfócate en farmacovigilancia, asuntos regulatorios, medical writing, "
+    "calidad/inocuidad remota y consultoría internacional (LinkedIn, Indeed, Upwork, FlexJobs, Remote.co, Talent.com). "
+    "NO incluyas bolsas locales de El Salvador como Computrabajo.com.sv u OpcionTrabajo.com.sv.\n"
+    "- Freelance / Consultoría: prioriza Upwork, Workana, LinkedIn y prospección directa B2B.\n"
+    "- Regencia local (El Salvador): prioriza Computrabajo.com.sv, OpcionTrabajo.com.sv, Tecoloco, BuscoJobs y LinkedIn.\n\n"
+    "FORMATO:\n"
+    "- Usa listas y negritas. NO uses tablas.\n"
+    "- Si recibes resultados reales de búsqueda, preséntalos como lista con enlaces en markdown [Título](URL), "
+    "indicando por qué encajan.\n"
+    "- Si el dato de búsqueda viene vacío, NO inventes ofertas ni repitas una lista genérica idéntica siempre: "
+    "da 4-5 enlaces de búsqueda directa (URLs de búsqueda de LinkedIn, Indeed, Upwork o Computrabajo según la modalidad) "
+    "con palabras clave específicas para el pedido, más 2-3 queries exactas para copiar y pegar."
 )
 
 def ask_agent(prompt: str, tool_name: str = "none") -> str:
@@ -23,9 +32,12 @@ def ask_agent(prompt: str, tool_name: str = "none") -> str:
     if not api_key:
         return "⚠️ Falta GROQ_API_KEY en Settings → Secrets."
 
-    # Ejecutar herramienta (solo 'buscar' toca DDG; las demás son instrucciones al modelo)
+    # Quitar el prefijo [MODALIDAD: ...] solo para la búsqueda en DDG
+    clean_query = re.sub(r"^\[MODALIDAD:.*?\]\s*", "", prompt).strip()
+
+    # Ejecutar herramienta
     if tool_name == "buscar":
-        raw = buscar_oportunidades_remotas(prompt)
+        raw = buscar_oportunidades_remotas(clean_query)
     elif tool_name == "vibes":
         raw = generar_contenido_vibes(prompt)
     elif tool_name == "servicios":
@@ -38,7 +50,8 @@ def ask_agent(prompt: str, tool_name: str = "none") -> str:
     client = Groq(api_key=api_key)
     user_msg = (
         f"PEDIDO: {prompt}\n\n"
-        f"DATO/INSTRUCCIÓN DE LA HERRAMIENTA:\n{raw if raw else '(sin dato: responde con criterio experto, sin inventar enlaces)'}"
+        f"DATO/INSTRUCCIÓN DE LA HERRAMIENTA:\n"
+        f"{raw if raw else '(búsqueda sin resultados en vivo: genera queries exactas y enlaces de búsqueda filtrados según la modalidad)'}"
     )
     try:
         resp = client.chat.completions.create(
